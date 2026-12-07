@@ -35,11 +35,33 @@ export const defaultRpcTransport: RpcTransport = async (rpcUrl, payload) => {
 };
 
 /**
- * Feed addresses for Coinbase tokenized-stock Chainlink NAV feeds on Base must be
- * filled in from Chainlink's official Base feed directory and verified on-chain
- * before use — intentionally empty, never guess addresses.
+ * Feed addresses for Coinbase tokenized-stock Chainlink NAV feeds on Base.
+ *
+ * Source (official directory only): Coinbase Tokenized Stocks API
+ * (api.coinbase.com/v1/tokenized-stocks + /nav-feeds), documented at
+ * docs.base.org. Every address below was confirmed on-chain on 2026-12-08 via
+ * scripts/verify-nav-feeds.ts: description() returns "Coinbase <SYMBOL>",
+ * decimals() = 8, and latestRoundData() matched the API's nav_price exactly.
+ * Symbols not listed here have no NAV feed in the directory (their tokens
+ * either don't exist yet or have no feed configured) — never guess addresses.
  */
-export const BASE_NAV_FEEDS: Record<string, string> = {};
+export const BASE_NAV_FEEDS: Record<string, string> = {
+  AAPL: '0x787f13dEa48Db0897CbCDD985de77809D837F988',
+  MSFT: '0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c',
+  NVDA: '0x04689a41629776563E6822F76f2e57D148d28513',
+  AMZN: '0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295',
+  GOOGL: '0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2',
+  META: '0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D',
+  TSLA: '0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4',
+};
+
+/**
+ * NAV feeds run 24/5 and hold the last close over weekends and holidays, so a
+ * Friday-close -> Monday-open gap (~72h, more over long holiday weekends) is
+ * normal, healthy data — not staleness. 5 days covers those gaps while still
+ * rejecting genuinely dead feeds.
+ */
+export const BASE_NAV_MAX_STALENESS_SEC = 5 * 86400;
 
 const DECIMALS_SELECTOR = '0x313ce567';
 const LATEST_ROUND_DATA_SELECTOR = '0xfeaf968c';

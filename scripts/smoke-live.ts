@@ -3,9 +3,9 @@
  *
  * Uses the ETH/USD feed ONLY as a mechanics check for the reader (address
  * confirmed on-chain: its description() returns "ETH / USD"; two independent
- * directories agree on the proxy address). The tokenized-stock NAV feed
- * addresses are a separate Day-2 verification task — see BASE_NAV_FEEDS in
- * src/prices/chainlink.ts, intentionally left empty until verified.
+ * directories agree on the proxy address). The tokenized-stock NAV feeds live
+ * in BASE_NAV_FEEDS (src/prices/chainlink.ts), verified on-chain 2026-12-08 —
+ * see scripts/verify-nav-feeds.ts.
  *
  * Usage: npx tsx scripts/smoke-live.ts
  */

@@ -6,9 +6,29 @@ export {
   ChainlinkPriceProvider,
   defaultRpcTransport,
   BASE_NAV_FEEDS,
+  BASE_NAV_MAX_STALENESS_SEC,
   type RpcTransport,
 } from './chainlink.js';
 export { FixturePriceProvider } from './fixture.js';
+
+import { ChainlinkPriceProvider, BASE_NAV_FEEDS, BASE_NAV_MAX_STALENESS_SEC } from './chainlink.js';
+import { FixturePriceProvider } from './fixture.js';
+
+/**
+ * The app's standard price surface: live Chainlink NAV feeds for the symbols
+ * that have one, deterministic fixture prices for everything else (and as a
+ * safety net if a feed read fails). Order matters: NAV first, fixture second.
+ */
+export function createPriceProvider(rpcUrl: string): FallbackPriceProvider {
+  return new FallbackPriceProvider([
+    new ChainlinkPriceProvider({
+      rpcUrl,
+      feeds: BASE_NAV_FEEDS,
+      maxStalenessSec: BASE_NAV_MAX_STALENESS_SEC,
+    }),
+    new FixturePriceProvider(),
+  ]);
+}
 
 export class FallbackPriceProvider implements PriceProvider {
   readonly name = 'fallback';

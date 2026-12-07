@@ -2,34 +2,49 @@
 
 DraftStocks is a snake-draft fantasy league game over Coinbase tokenized stocks on Base.
 
-> **Simulation Only — No Trading:** DraftStocks is strictly a fantasy game and simulation powered by read-only price data. No trading, order execution, brokerage, custody, or token exchange of any kind is offered to anyone.
+> **Simulation Only — No Trading:** DraftStocks is strictly a fantasy game and simulation powered by read-only price data. No trading, order execution, brokerage, custody, or token exchange of any kind is offered to anyone. The on-chain contract holds no funds and moves no assets.
+
+## How it works
+
+1. A commissioner creates a league in the `DraftRoom` contract (Base Sepolia) and teams join.
+2. Teams snake-draft stocks (1→N, then N→1); each symbol can be owned by only one team per league. Turn order is enforced by the contract.
+3. When the draft completes, the commissioner posts a **lock snapshot** of Chainlink NAV prices (scaled 1e8) to the contract; a **final snapshot** later settles the league. The contract requires every drafted symbol to be priced exactly once.
+4. Scoring is computed **client-side** from the two posted snapshots (equal-weight average return per pick) — anyone can recompute the leaderboard from public chain data. No keeper, no backend.
+
+Prices come from Chainlink NAV feeds for Coinbase tokenized stocks on Base mainnet. Feed addresses were taken from the official Coinbase Tokenized Stocks API directory and **verified on-chain** (`description()` = "Coinbase \<SYMBOL\>", `decimals()` = 8, `latestRoundData()` matching the directory's NAV) on 2026-12-08 — see `scripts/verify-nav-feeds.ts`. Only 7 of the 20 universe symbols have a NAV feed today (AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA); the rest fall back to deterministic fixture prices, and every quote is tagged with its source.
 
 ## Module Map
 
 - `src/universe.ts` — Seed universe of 20 large-cap US stock symbols (`STOCK_UNIVERSE`) and `isKnownSymbol`.
 - `src/prices/types.ts` — Core read-only quote interfaces (`PriceQuote`, `PriceProvider`).
-- `src/prices/chainlink.ts` — Dependency-free JSON-RPC (`eth_call`) `ChainlinkPriceProvider` for Base Chainlink NAV feeds (`decimals()` caching, `latestRoundData()` ABI decoding, staleness checks) and intentionally empty `BASE_NAV_FEEDS` placeholder map (must be populated from Chainlink's official Base feed directory and verified on-chain).
+- `src/prices/chainlink.ts` — Dependency-free JSON-RPC (`eth_call`) `ChainlinkPriceProvider`; `BASE_NAV_FEEDS` (7 on-chain-verified NAV feeds) and `BASE_NAV_MAX_STALENESS_SEC` (5 days — NAV feeds run 24/5 and hold the last close over weekends, so multi-day gaps are healthy data).
 - `src/prices/fixture.ts` — Deterministic `FixturePriceProvider` using FNV-1a hashed daily returns (`[-3%, +3%]`) for local development, tests, and simulations.
-- `src/prices/index.ts` — `FallbackPriceProvider`, `snapshotPrices` helper, and barrel re-exports for price providers and types.
+- `src/prices/index.ts` — `FallbackPriceProvider`, `createPriceProvider` (Chainlink NAV → fixture, the app's standard surface), `snapshotPrices`.
 - `src/draft/types.ts` — League lifecycle domain types (`LeagueStatus`, `Team`, `Pick`, `PriceSnapshot`, `League`).
 - `src/draft/snake.ts` — Snake-draft turn calculation (`snakeTeamIndex`, `draftOrder`).
 - `src/draft/engine.ts` — Stateful `DraftEngine` managing league creation, team registration, snake drafting, lock price snapshots, and final settlement.
 - `src/draft/scoring.ts` — Equal-weight portfolio return calculation and leaderboard ranking (`scoreLeague`).
+- `contracts/DraftRoom.sol` — On-chain draft room: league creation, team joins, snake-draft picks with on-chain turn enforcement, lock/final snapshot posting with completeness checks, and view functions for browser reads. Compiled artifact: `contracts/DraftRoom.artifact.json`.
+- `web/` — Static web app (no backend): live NAV prices, an in-browser demo league, and an on-chain league viewer that reads DraftRoom via `web/chain-client.js` (raw `eth_call`, hand-rolled ABI codec) and scores with the same `scoreLeague`. `web/lib/` is the compiled `src/` library (`npm run build:web`).
 
 ## Development Commands
 
 ```bash
-# Typecheck all TypeScript sources (strict ESM / NodeNext)
-npm run typecheck
+npm run typecheck        # strict typecheck
+npm test                 # full suite (30 tests: library + contract lifecycle + browser read path)
+npm run simulate         # end-to-end league simulation on fixture prices
+npm run build:web        # compile src/ into web/lib for the static app
 
-# Run unit tests with Vitest
-npm test
-
-# Run a full end-to-end league simulation (upcoming script)
-npm run simulate
+npx tsx scripts/verify-nav-feeds.ts   # re-verify NAV feed addresses against the official directory + chain
+npx tsx scripts/smoke-nav.ts          # live check of the wired price surface (NAV -> fixture)
+npx tsx scripts/compile-contract.ts   # recompile DraftRoom.sol -> contracts/DraftRoom.artifact.json
+npx tsx scripts/e2e-contract.ts fork  # full contract lifecycle on a ganache fork of Base Sepolia
+npx tsx scripts/e2e-contract.ts deploy-sepolia  # deploy to real Base Sepolia (needs funded testnet deployer)
 ```
 
-## Day-1 Status
+Toolchain notes (this environment has no foundry/hardhat): solc-js compiles the contract, ethers v6 drives tests/deployment, ganache provides local chains. The contract is compiled with `evmVersion: 'paris'` — solc 0.8.39's Cancun output uses MCOPY in string-copy paths, which this environment's ganache EVM rejects with "invalid opcode" (minimal-repro verified); Paris bytecode runs everywhere we target.
 
-- **Implemented:** Zero-dependency TypeScript core library covering the 20-stock universe, Chainlink + deterministic fixture + fallback read-only price providers, snake-draft ordering, full league state-machine engine (`forming` → `drafting` → `awaitingLock` → `locked` → `settled`), and equal-weight portfolio scoring.
-- **Pending:** Unit test suite (`test/`), end-to-end CLI simulation script (`scripts/simulate.ts`), and verified on-chain Base Chainlink NAV feed addresses in `BASE_NAV_FEEDS`.
+## Status
+
+- **Day 1 (2026-12-08):** core library — universe, price providers, draft engine, scoring; 28 tests; live Chainlink reader smoke-verified.
+- **Day 2 (2026-12-08):** NAV feeds verified + wired with fallback; DraftRoom contract written, compiled, and lifecycle-tested on a local chain (deploy → draft → snapshots → client-side scoring from chain reads); browser read path tested against the same deployment; static web app built and served-tested. Real Base Sepolia deployment is staged (deployer key generated, testnet-only) and waits only on a faucet drip — see `../hidden_files/day2-progress-2026-12-08.md`.
