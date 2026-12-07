@@ -1,0 +1,18 @@
+{
+  "name": "draftstocks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DraftStocks — snake-draft fantasy league over Coinbase tokenized stocks on Base. A game/simulation with read-only price data; no trading is offered to anyone.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "simulate": "tsx scripts/simulate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}
