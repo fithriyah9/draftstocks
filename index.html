@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DraftStocks — Snake-Draft Fantasy League on Base Tokenized Stocks</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0e14; --panel:#141926; --line:#232b3d; --text:#e6ebf4; --muted:#8b96ab; --accent:#4f8cff; --good:#3fb96f; --bad:#e5604f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:28px 20px 8px; max-width:1080px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:28px; }
+  h2 { font-size:19px; margin:0 0 10px; }
+  .sub { color:var(--muted); max-width:70ch; }
+  main { max-width:1080px; margin:0 auto; padding:12px 20px 40px; display:grid; gap:18px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+  .tag.chainlink { color:#9db9ff; border-color:#33507e; }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:default; }
+  input { background:#0d1119; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:14px; width:100%; }
+  .row { display:grid; grid-template-columns:2fr 2fr 1fr auto; gap:10px; align-items:end; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width: 860px) { .grid2, .row { grid-template-columns:1fr; } }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  .status { font-weight:600; text-transform:capitalize; }
+  .err { color:var(--bad); white-space:pre-wrap; }
+  ol.board { margin:0; padding-left:20px; }
+  ol.board li { padding:4px 0; border-bottom:1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏈 DraftStocks</h1>
+  <p class="sub">A snake-draft fantasy league over Coinbase tokenized stocks on Base.
+  Draft a portfolio, lock it, and climb the leaderboard as real Chainlink NAV prices move.
+  This is a game/simulation with read-only price data — no trading is offered to anyone, and no funds move.</p>
+</header>
+<main>
+  <section>
+    <h2>Live prices — Chainlink NAV on Base (fallback: fixture)</h2>
+    <p class="small muted">Read straight from Base mainnet in your browser via the same provider
+    layer the tests exercise. Symbols with a verified Chainlink NAV feed report <span class="tag chainlink">chainlink</span>;
+    the rest fall back to deterministic fixture prices.</p>
+    <div id="prices"><p class="muted">Loading…</p></div>
+    <p><button id="refresh-prices">Refresh prices</button></p>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>Demo league (in-browser)</h2>
+      <p class="small muted">Six bot teams snake-draft from the 20-stock universe, portfolios lock,
+      then settle 7 simulated days later. Runs entirely locally with the real draft engine + scoring code.</p>
+      <p><button id="run-demo">Run demo draft</button></p>
+      <div id="demo"></div>
+    </section>
+
+    <section>
+      <h2>On-chain league (Base Sepolia)</h2>
+      <p class="small muted">Reads a DraftRoom league directly from the chain — no backend.
+      Paste a deployed DraftRoom address and league id (or pass <code>?contract=…&amp;league=…</code> in the URL).</p>
+      <div class="row">
+        <div><label>DraftRoom contract</label><input id="in-contract" placeholder="0x…" spellcheck="false" /></div>
+        <div><label>RPC</label><input id="in-rpc" value="https://sepolia.base.org" spellcheck="false" /></div>
+        <div><label>League id</label><input id="in-league" value="0" /></div>
+        <div><button id="load-league">Load</button></div>
+      </div>
+      <div id="onchain" style="margin-top:12px"><p class="muted small">No league loaded yet.</p></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>How it works</h2>
+    <p class="small muted">Draft order snakes every round (1→N, then N→1). Each stock can be owned by only one team per league.
+    When the draft completes, the commissioner posts a lock snapshot of Chainlink NAV prices to the DraftRoom contract on Base Sepolia;
+    a final snapshot settles the league. Scoring is computed client-side from those two snapshots — equal-weight average return per pick —
+    so anyone can recompute the leaderboard from public chain data. No keeper, no server, no trust required.</p>
+  </section>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
