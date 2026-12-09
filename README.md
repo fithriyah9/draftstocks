@@ -81,12 +81,17 @@ Verified NAV feeds (Base mainnet, 2026-12-08):
 | META | 0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D | 653.1484 |
 | TSLA | 0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4 | 366.7850 |
 
-A real Base Sepolia deployment is staged (one command:
-`npx tsx scripts/e2e-contract.ts deploy-sepolia`) and waits only on a
-faucet drip to a fresh testnet-only deployer; the quest judges testnet
-work no less favorably, and zero capital is involved either way. Once
-deployed, the web app's on-chain viewer reads any league via
-`?contract=&league=&rpc=` URL parameters.
+**Deployed on Base Sepolia (2026-12-09).** DraftRoom is live at
+[`0x3c8B7b8F0E38e71d15fFbf1E3bB9B650611B7130`](https://sepolia.basescan.org/address/0x3c8B7b8F0E38e71d15fFbf1E3bB9B650611B7130)
+(deploy tx
+[`0xd30d9d80…cbc0b`](https://sepolia.basescan.org/tx/0xd30d9d806582314c98d1664fd902d4f11a41b3c0f518e02b44729a3dd16cbc0b)),
+funded by a public testnet faucet drip to a testnet-only deployer —
+zero capital, as the quest judges testnet work no less favorably.
+League 0, the "DraftStocks Sepolia Smoke League" (roster 2, up to 4
+teams), was created in the same run
+([tx](https://sepolia.basescan.org/tx/0x3a60d5c542dd688bbc405466cb1a1ab4903ef091b74a080c9ba8784697018ee3)).
+The web app's on-chain viewer is prefilled with this contract and
+reads any league via `?contract=&league=&rpc=` URL parameters.
 
 ## Run it locally
 
@@ -140,4 +145,5 @@ Paris bytecode runs everywhere we target.
 
 - **Day 1 (2026-12-08):** core library — universe, price providers, draft engine, scoring; 28 tests; live Chainlink reader smoke-verified.
 - **Day 2 (2026-12-08):** NAV feeds verified + wired with fallback; DraftRoom contract written, compiled, and lifecycle-tested on a local chain (deploy → draft → snapshots → client-side scoring from chain reads); browser read path tested against the same deployment; static web app built and served-tested.
-- **Day 3 (2026-12-09):** web library rebuilt fresh, full suite re-run green (30/30), screenshots captured from the served app, README brought to submission quality, demo script + build-in-public thread drafted. Remaining: the Base Sepolia faucet drip → `deploy-sepolia`, then the X demo post and the official submission form before the Dec 12, 23:59 UTC deadline.
+- **Day 3 (2026-12-09):** web library rebuilt fresh, full suite re-run green (30/30), screenshots captured from the served app, README brought to submission quality, demo script + build-in-public thread drafted. Remaining: the X demo post and the official submission form before the Dec 12, 23:59 UTC deadline.
+- **Day 3, later (2026-12-09):** DraftRoom **deployed to real Base Sepolia** (address + tx links in On-chain proof above), smoke league created on-chain, full suite re-verified fresh (30/30 + typecheck + simulation), web app prefilled with the deployed contract.
